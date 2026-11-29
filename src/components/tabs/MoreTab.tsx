@@ -28,6 +28,7 @@ import { toast } from "@/hooks/use-toast";
 import { getCheckoutRequestBody, MEMBERSHIP, TIERS, type SubscriptionTier } from "@/lib/subscriptionTiers";
 import { readPreferredMembershipPlan } from "@/lib/membershipPlanPreference";
 import { ManageSubscriptionView } from "@/components/settings/ManageSubscriptionView";
+import { SponsorshipCard } from "@/components/sponsorship/SponsorshipCard";
 import { FitnessToolsTab } from "@/components/tools/FitnessToolsTab";
 import { DemoModeCard } from "@/components/settings/DemoModeCard";
 import { DUE_DATE_PASS } from "@/lib/subscriptionTiers";
@@ -872,6 +873,7 @@ export function MoreTab({ tier, subscriptionEnd: subEnd, cancelAtPeriodEnd, onRe
     <div className="px-4 pt-4 pb-nav space-y-2">
       <p className="text-xs font-bold tracking-widest text-muted-foreground uppercase mb-3 px-1">Settings</p>
 
+      {user && <SponsorshipCard onChanged={onRefreshSub} onOpenMembership={onOpenMembership} />}
       {user && <DemoModeCard userId={user.id} email={user.email} />}
 
       {/* Subscription Status */}

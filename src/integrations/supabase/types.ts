@@ -848,6 +848,174 @@ export type Database = {
           },
         ]
       }
+      organization_members: {
+        Row: {
+          created_at: string
+          organization_id: string
+          role: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          organization_id: string
+          role?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          organization_id?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_members_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organizations: {
+        Row: {
+          auto_approve: boolean
+          billing_authorized: boolean
+          billing_contact_email: string | null
+          billing_contact_name: string | null
+          billing_method: string
+          created_at: string
+          created_by: string
+          id: string
+          max_members: number | null
+          monthly_spend_cap_cents: number | null
+          name: string
+          notes: string | null
+          partner_type: string
+          price_per_member_cents: number
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          auto_approve?: boolean
+          billing_authorized?: boolean
+          billing_contact_email?: string | null
+          billing_contact_name?: string | null
+          billing_method?: string
+          created_at?: string
+          created_by: string
+          id?: string
+          max_members?: number | null
+          monthly_spend_cap_cents?: number | null
+          name: string
+          notes?: string | null
+          partner_type?: string
+          price_per_member_cents?: number
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          auto_approve?: boolean
+          billing_authorized?: boolean
+          billing_contact_email?: string | null
+          billing_contact_name?: string | null
+          billing_method?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          max_members?: number | null
+          monthly_spend_cap_cents?: number | null
+          name?: string
+          notes?: string | null
+          partner_type?: string
+          price_per_member_cents?: number
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      partner_code_redemptions: {
+        Row: {
+          created_at: string
+          id: string
+          partner_code_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          partner_code_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          partner_code_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_code_redemptions_partner_code_id_fkey"
+            columns: ["partner_code_id"]
+            isOneToOne: false
+            referencedRelation: "partner_codes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partner_codes: {
+        Row: {
+          code: string
+          code_type: string
+          created_at: string
+          created_by: string
+          discount_pct: number | null
+          expires_at: string | null
+          id: string
+          is_active: boolean
+          label: string | null
+          max_redemptions: number | null
+          organization_id: string | null
+          redemption_count: number
+        }
+        Insert: {
+          code: string
+          code_type: string
+          created_at?: string
+          created_by: string
+          discount_pct?: number | null
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          label?: string | null
+          max_redemptions?: number | null
+          organization_id?: string | null
+          redemption_count?: number
+        }
+        Update: {
+          code?: string
+          code_type?: string
+          created_at?: string
+          created_by?: string
+          discount_pct?: number | null
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          label?: string | null
+          max_redemptions?: number | null
+          organization_id?: string | null
+          redemption_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_codes_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           age: number | null
@@ -1335,6 +1503,108 @@ export type Database = {
             columns: ["assignment_id"]
             isOneToOne: false
             referencedRelation: "program_assignments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sponsorship_audit_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          details: Json
+          id: string
+          organization_id: string | null
+          sponsorship_id: string | null
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          details?: Json
+          id?: string
+          organization_id?: string | null
+          sponsorship_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          details?: Json
+          id?: string
+          organization_id?: string | null
+          sponsorship_id?: string | null
+        }
+        Relationships: []
+      }
+      sponsorships: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string
+          end_reason: string | null
+          ended_at: string | null
+          father_notified_at: string | null
+          had_paid_membership: boolean
+          id: string
+          organization_id: string
+          partner_code_id: string | null
+          price_cents: number
+          requested_at: string
+          status: string
+          transfer_consent_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          end_reason?: string | null
+          ended_at?: string | null
+          father_notified_at?: string | null
+          had_paid_membership?: boolean
+          id?: string
+          organization_id: string
+          partner_code_id?: string | null
+          price_cents: number
+          requested_at?: string
+          status?: string
+          transfer_consent_at?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          end_reason?: string | null
+          ended_at?: string | null
+          father_notified_at?: string | null
+          had_paid_membership?: boolean
+          id?: string
+          organization_id?: string
+          partner_code_id?: string | null
+          price_cents?: number
+          requested_at?: string
+          status?: string
+          transfer_consent_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sponsorships_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sponsorships_partner_code_id_fkey"
+            columns: ["partner_code_id"]
+            isOneToOne: false
+            referencedRelation: "partner_codes"
             referencedColumns: ["id"]
           },
         ]
@@ -2066,9 +2336,44 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_list_sponsorships: {
+        Args: { _org_id: string }
+        Returns: {
+          approved_at: string
+          code: string
+          display_name: string
+          email: string
+          end_reason: string
+          ended_at: string
+          had_paid_membership: boolean
+          id: string
+          price_cents: number
+          requested_at: string
+          status: string
+          user_id: string
+        }[]
+      }
+      admin_set_sponsorship_status: {
+        Args: { _id: string; _reason?: string; _status: string }
+        Returns: string
+      }
       can_view_client: {
         Args: { _client_id: string; _viewer_id: string }
         Returns: boolean
+      }
+      check_partner_code: {
+        Args: { _code: string }
+        Returns: {
+          code_type: string
+          discount_pct: number
+          member_cost_cents: number
+          organization_name: string
+          valid: boolean
+        }[]
+      }
+      claim_partner_code: {
+        Args: { _code: string; _consent?: boolean }
+        Returns: string
       }
       compute_week_unlock_at: {
         Args: { _start: string; _tz: string }
@@ -2100,6 +2405,7 @@ export type Database = {
         }[]
       }
       has_active_coaching: { Args: { _user_id: string }; Returns: boolean }
+      has_active_sponsorship: { Args: { _user_id: string }; Returns: boolean }
       has_active_subscription: { Args: { _user_id: string }; Returns: boolean }
       has_role: {
         Args: {
@@ -2110,6 +2416,15 @@ export type Database = {
       }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
       is_coach_or_admin: { Args: { _user_id: string }; Returns: boolean }
+      org_has_capacity: {
+        Args: { _exclude?: string; _org_id: string }
+        Returns: boolean
+      }
+      redeem_partner_code_internal: {
+        Args: { _code: string; _consent?: boolean; _user_id: string }
+        Returns: string
+      }
+      user_org_ids: { Args: never; Returns: string[] }
       validate_referral_code: { Args: { _code: string }; Returns: boolean }
       week_is_accessible: {
         Args: { _user_id: string; _week_id: string }

@@ -78,6 +78,16 @@ serve(async (req) => {
         ...extra, access_source: stripeActive ? "coaching_and_stripe" : "coaching", ...base,
       }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
+    // Organization-sponsored membership (approved, org active) = full access, no personal billing
+    const { data: sponsored } = await supabaseAdmin.rpc("has_active_sponsorship", { _user_id: userData.user.id });
+    if (sponsored === true) {
+      logStep("Active sponsorship — granting access");
+      return new Response(JSON.stringify({
+        subscribed: true, product_id: "prod_U2ua2GJe34qJMp", subscription_end: null, cancel_at_period_end: false,
+        access_source: coachingActive ? "coaching" : "sponsored", sponsored: true, ...base,
+      }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
     if (!stripeKey) {
       if (coachingActive) return coachingResponse(false);
       logStep("No STRIPE_SECRET_KEY — returning unsubscribed");

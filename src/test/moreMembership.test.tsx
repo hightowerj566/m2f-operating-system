@@ -34,6 +34,7 @@ vi.mock("@/hooks/useM2fOs", () => ({
 }));
 
 vi.mock("@/components/settings/DemoModeCard", () => ({ DemoModeCard: () => null }));
+vi.mock("@/components/sponsorship/SponsorshipCard", () => ({ SponsorshipCard: () => null }));
 
 describe("More tab membership entry point", () => {
   beforeEach(() => {

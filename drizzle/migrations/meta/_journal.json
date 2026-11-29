@@ -64,6 +64,13 @@
       "when": 1795434961548,
       "tag": "0008_restrict_catalog_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795987910427,
+      "tag": "0009_partner_sponsorships",
+      "breakpoints": true
     }
   ]
 }

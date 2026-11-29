@@ -42,7 +42,18 @@ export default function Auth() {
   const next = safeNext(searchParams.get("next"));
   const inviteToken = searchParams.get("invite");
   const requestedPlan = normalizeMembershipPlan(searchParams.get("plan"));
-  const [referralCode, setReferralCode] = useState(() => normalizeReferralCode(searchParams.get("ref") ?? ""));
+  const [referralCode, setReferralCode] = useState(() => normalizeReferralCode(searchParams.get("ref") ?? searchParams.get("code") ?? ""));
+  const [codeInfo, setCodeInfo] = useState<{ valid: boolean; code_type: string | null; organization_name: string | null } | null>(null);
+
+  useEffect(() => {
+    const code = normalizeReferralCode(referralCode);
+    if (code.length < 3) { setCodeInfo(null); return; }
+    const t = setTimeout(async () => {
+      const { data } = await supabase.rpc("check_partner_code", { _code: code });
+      setCodeInfo(Array.isArray(data) && data[0] ? data[0] : null);
+    }, 400);
+    return () => clearTimeout(t);
+  }, [referralCode]);
 
   useEffect(() => {
     if (requestedPlan) savePreferredMembershipPlan(requestedPlan);
@@ -89,10 +100,11 @@ export default function Auth() {
     if (signupMode) {
       const code = normalizeReferralCode(referralCode);
       if (code) {
-        const { data: valid } = await supabase.rpc("validate_referral_code", { _code: code });
+        const { data: checked } = await supabase.rpc("check_partner_code", { _code: code });
+        const valid = Array.isArray(checked) && checked[0]?.valid;
         window.__lovableEvents?.track?.("project.referral_code_entered", { valid: !!valid, from_link: !!searchParams.get("ref") });
         if (!valid) {
-          setError("That referral code isn't valid. Check it or leave it blank.");
+          setError("That code isn't valid or has expired. Check it or leave it blank.");
           setLoading(false);
           return;
         }
@@ -102,7 +114,7 @@ export default function Auth() {
         password,
         options: {
           emailRedirectTo: `${window.location.origin}/`,
-          data: { display_name: displayName || email.split("@")[0], ...(code ? { referral_code: code } : {}) },
+          data: { display_name: displayName || email.split("@")[0], ...(code ? { referral_code: code, partner_code: code } : {}) },
         },
       });
       if (!error && code) window.__lovableEvents?.track?.("project.referral_signup", { confirmed_immediately: !!data.session });
@@ -278,13 +290,24 @@ export default function Auth() {
         {signupMode && !forgotMode && (
           <input
             type="text"
-            placeholder="Referral code (optional)"
-            aria-label="Referral code (optional)"
+            placeholder="Have a partner or sponsorship code?"
+            aria-label="Have a partner or sponsorship code?"
             value={referralCode}
             onChange={(e) => setReferralCode(normalizeReferralCode(e.target.value))}
             autoCapitalize="characters"
             className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary uppercase"
           />
+        )}
+        {signupMode && !forgotMode && codeInfo?.valid && codeInfo.code_type === "sponsored" && (
+          <div className="rounded-xl border border-primary/40 bg-primary/10 p-3 text-sm" data-testid="sponsor-preview">
+            <p className="font-bold text-foreground">Sponsored by {codeInfo.organization_name}</p>
+            <p className="text-muted-foreground mt-1">
+              {codeInfo.organization_name} covers your membership while the sponsorship is active. Your cost: <span className="font-bold text-foreground">$0</span>. No card needed.
+            </p>
+          </div>
+        )}
+        {signupMode && !forgotMode && codeInfo && !codeInfo.valid && normalizeReferralCode(referralCode).length >= 3 && (
+          <p className="text-xs text-destructive">That code isn't valid or has expired.</p>
         )}
         {!forgotMode && !signupMode && (
           <div className="flex items-center justify-between">

@@ -14,3 +14,7 @@
 - [x] Replace the social sharing metadata with M2F branding and a correctly sized share image.
 - [x] Add and verify a sitemap for the public home page and Readiness Score.
 - [x] Test the logged-out and signed-in home flows on desktop and mobile.
+- [x] Partner sponsorships Phase 2: partner admin page, codes, sponsored signup, approvals, access
+- [ ] Phase 3: Stripe organization billing (test mode) — waiting on review of Phase 2
+- [ ] Phase 4: organization dashboard
+- [ ] Phase 5: admin reporting + full flow testing; live billing only after approval
