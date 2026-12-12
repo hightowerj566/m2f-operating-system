@@ -53,12 +53,14 @@ describe("verseForDay", () => {
     expect(VERSES.home.some((verse) => verse.reference === "Galatians 6:2")).toBe(true);
   });
 
-  it("quotes WEB text with a practical line and no em dash", () => {
+  it("quotes ESV text with a practical line, and keeps em dashes out of the app's own copy", () => {
     for (const pool of Object.values(VERSES)) {
       for (const verse of pool) {
         expect(verse.text.length).toBeGreaterThan(0);
         expect(verse.action.length).toBeGreaterThan(0);
-        expect(`${verse.text} ${verse.action} ${verse.reference}`).not.toMatch(/[—–]/);
+        expect(verse.action).not.toMatch(/[—–]/);
+        // the previous translation rendered the divine name as "Yahweh"; ESV does not
+        expect(verse.text).not.toMatch(/Yahweh/);
       }
     }
   });

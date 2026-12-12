@@ -20,7 +20,7 @@ export function TodaysVerseCard({ reference, text, action, read, pending, onRead
           <BookOpen className="w-3.5 h-3.5 text-primary shrink-0" />
           <p className="text-[10px] font-bold tracking-[0.24em] uppercase text-primary">Today's Verse</p>
         </div>
-        <span className="text-[10px] font-bold tracking-widest uppercase text-muted-foreground shrink-0">WEB</span>
+        <span className="text-[10px] font-bold tracking-widest uppercase text-muted-foreground shrink-0">ESV</span>
       </div>
       <p className="text-sm text-foreground leading-relaxed">{text}</p>
       <p className="text-xs font-semibold text-muted-foreground mt-2">{reference}</p>
