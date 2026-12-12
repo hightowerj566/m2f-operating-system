@@ -24,7 +24,7 @@ import { currentWeekStart, previousWeekStart } from "@/lib/coaching/weekLogic";
 import { missionsForPhase, MISSION_CATEGORY_LABELS, type MissionCategory } from "@/content/postBirthMissions";
 import { programForSlug } from "@/content/postBirthTraining";
 import { weeklyContent } from "@/content/weeklyPregnancy";
-import { selectVerseStage, verseForDay } from "@/content/dailyVerses";
+import { verseForJourney } from "@/content/dailyVerses";
 import { TodaysVerseCard } from "@/components/home/TodaysVerseCard";
 import { calendarDateString } from "@/lib/standards";
 import { markScriptureReadToday } from "@/lib/faithPractice";
@@ -113,11 +113,10 @@ export function HomeTab({ onOpenToday, onOpenMore, onOpenMacros }: HomeTabProps)
   const verseToday = calendarDateString(new Date());
   const todaysVerse = useMemo(() => {
     if (!faithOn) return null;
-    const stage = selectVerseStage({
+    return verseForJourney({
       pregnancyWeek: week,
       babyAgeDays: arrived ? (ageDays ?? 0) : null,
-    });
-    return verseForDay(stage, verseToday);
+    }, verseToday);
   }, [faithOn, week, arrived, ageDays, verseToday]);
 
   const promptForName = async () => {

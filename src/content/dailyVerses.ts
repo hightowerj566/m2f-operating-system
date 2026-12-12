@@ -3,12 +3,19 @@
 // ministry of Good News Publishers. Used by permission. All rights reserved.
 // A verse plus one practical line for the day. Not a teaching note.
 
+import { weeklyContent } from "./weeklyPregnancy";
+
 export type VerseStage = "first" | "second" | "third" | "labor" | "home" | "general";
 
 export interface DailyVerse {
   reference: string;
   text: string;
   action: string;
+}
+
+export interface VerseJourney {
+  pregnancyWeek: number | null;
+  babyAgeDays: number | null;
 }
 
 /** Matches the app's first post-birth phase: birth through 6 weeks. */
@@ -449,10 +456,7 @@ export const VERSES: Record<VerseStage, DailyVerse[]> = {
  * Week 37 and later is the labor window. A recorded birth in the first 6 weeks
  * uses the home pool. No due date, or a baby older than that window, uses general.
  */
-export function selectVerseStage(input: {
-  pregnancyWeek: number | null;
-  babyAgeDays: number | null;
-}): VerseStage {
+export function selectVerseStage(input: VerseJourney): VerseStage {
   if (input.babyAgeDays != null) {
     return input.babyAgeDays < FIRST_WEEKS_HOME_DAYS ? "home" : "general";
   }
@@ -464,12 +468,31 @@ export function selectVerseStage(input: {
   return "third";
 }
 
-/** Same stage and calendar date always return the same verse. */
-export function verseForDay(stage: VerseStage, isoDate: string): DailyVerse {
+/** Same stage, calendar date and journey offset always return the same verse. */
+export function verseForDay(stage: VerseStage, isoDate: string, journeyOffset = 0): DailyVerse {
   const pool = VERSES[stage];
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
   if (!match || pool.length === 0) return pool[0];
   const day = Math.floor(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])) / 86400000);
-  const index = ((day % pool.length) + pool.length) % pool.length;
+  const index = (((day + Math.trunc(journeyOffset)) % pool.length) + pool.length) % pool.length;
   return pool[index];
+}
+
+/**
+ * Matches both the Scripture pool and the practical lesson to the member's
+ * current pregnancy week. The verse still rotates daily; the lesson stays
+ * consistent for the week. Different demo due dates in different weeks can
+ * therefore never collapse to the same trimester-only verse selection.
+ */
+export function verseForJourney(input: VerseJourney, isoDate: string): DailyVerse {
+  const stage = selectVerseStage(input);
+  const journeyOffset = stage === "home"
+    ? Math.floor(Math.max(0, input.babyAgeDays ?? 0) / 7)
+    : stage === "general" ? 0 : input.pregnancyWeek ?? 0;
+  const verse = verseForDay(stage, isoDate, journeyOffset);
+  if (stage === "first" || stage === "second" || stage === "third" || stage === "labor") {
+    const weeklyLesson = weeklyContent(input.pregnancyWeek)?.help;
+    if (weeklyLesson) return { ...verse, action: weeklyLesson };
+  }
+  return verse;
 }
