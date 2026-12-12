@@ -517,12 +517,10 @@ export function HomeTab({ onOpenToday, onOpenMore, onOpenMacros }: HomeTabProps)
       </button>
       )}
 
-      {/* ── 3 · Coach Focus (personalized weekly prescription) ── */}
-      {coachingActive && (
-        <div className="px-5 pt-4">
-          <CoachFocusCard />
-        </div>
-      )}
+      {/* ── 3 · Coach Focus (personalized weekly prescription) ──
+          Hidden entirely for members who aren't active 1:1 clients, and the
+          card itself renders nothing when the coach has assigned nothing. */}
+      {coachingActive && <CoachFocusCard />}
 
       {/* ── 4 · Today's Mission Card ── */}
       <div className="px-5 pt-4">

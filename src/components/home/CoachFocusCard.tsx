@@ -3,9 +3,14 @@
 // weekly_priorities (assigned + acknowledged via the weekly check-in flow).
 // This is intentionally a separate data source and label from the Build
 // Roadmap's milestones — see useBuildList.ts / ThisWeeksRoadmapCard.
+//
+// Visibility rule: the card only earns dashboard space when the member is an
+// active 1:1 client (gated in HomeTab via useCoachingStatus) AND the coach has
+// actually assigned something for the week. An empty card is just noise, so
+// this component renders nothing at all — including its own spacing wrapper.
 
 import { useNavigate } from "react-router-dom";
-import { Check, Dumbbell, Utensils, Heart, Baby, ChevronRight } from "lucide-react";
+import { Check, Dumbbell, Utensils, Heart, Baby } from "lucide-react";
 import { useWeeklyPriorities, useUpdatePriorityStatus, effectiveStatus } from "@/hooks/useWeeklyPriorities";
 import { useCurrentWeeklyCheckIn } from "@/hooks/useWeeklyCheckIns";
 import {
@@ -31,29 +36,20 @@ export function CoachFocusCard() {
   const items = activeWeek ? (priorities ?? []) : [];
   const done = items.filter((p) => ["completed", "verified"].includes(effectiveStatus(p))).length;
 
+  // Nothing assigned for the week → keep the dashboard clean.
+  if (items.length === 0) return null;
+
   return (
-    <section className="rounded-2xl border border-primary/30 bg-card p-4 space-y-3">
-      <div className="flex items-center justify-between">
-        <h2 className="text-[10px] font-bold tracking-[0.24em] uppercase text-primary">Coach Focus</h2>
-        {items.length > 0 && (
+    <div className="px-5 pt-4">
+      <section className="rounded-2xl border border-primary/30 bg-card p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-[10px] font-bold tracking-[0.24em] uppercase text-primary">Coach Focus</h2>
           <span className="text-[11px] text-muted-foreground">
             {done} of {items.length}
           </span>
-        )}
-      </div>
-      <p className="text-xs text-muted-foreground">Your personalized priority from Jason this week.</p>
+        </div>
+        <p className="text-xs text-muted-foreground">Your personalized priority from Jason this week.</p>
 
-      {items.length === 0 ? (
-        <button
-          onClick={() => navigate("/build-list")}
-          className="w-full flex items-center justify-between gap-3 text-left rounded-xl bg-secondary/40 hover:bg-secondary/60 transition-colors px-3 py-3"
-        >
-          <span className="text-sm text-muted-foreground">
-            No personalized focus assigned yet. Continue with this week's roadmap milestones.
-          </span>
-          <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
-        </button>
-      ) : (
         <ul className="space-y-3">
           {items.map((p) => {
             const Icon = ICONS[p.category];
@@ -112,7 +108,7 @@ export function CoachFocusCard() {
             );
           })}
         </ul>
-      )}
-    </section>
+      </section>
+    </div>
   );
 }
