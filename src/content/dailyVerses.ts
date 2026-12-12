@@ -1,9 +1,9 @@
 // Today's Verse copy. Scripture quotations are from the ESV® Bible (The Holy
 // Bible, English Standard Version®), copyright © 2001 by Crossway, a publishing
 // ministry of Good News Publishers. Used by permission. All rights reserved.
-// A verse plus one practical line for the day. Not a teaching note.
+// A verse plus one practical lesson for the member's current journey stage.
 
-import { weeklyContent } from "./weeklyPregnancy";
+import { PREGNANCY_VERSE_LESSONS } from "./pregnancyVerseLessons";
 
 export type VerseStage = "first" | "second" | "third" | "labor" | "home" | "general";
 
@@ -478,21 +478,26 @@ export function verseForDay(stage: VerseStage, isoDate: string, journeyOffset = 
   return pool[index];
 }
 
+const VERSE_BY_REFERENCE = new Map(
+  Object.values(VERSES).flat().map((verse) => [verse.reference, verse]),
+);
+
 /**
- * Matches both the Scripture pool and the practical lesson to the member's
- * current pregnancy week. The verse still rotates daily; the lesson stays
- * consistent for the week. Different demo due dates in different weeks can
- * therefore never collapse to the same trimester-only verse selection.
+ * Pregnancy uses a deliberate verse-and-lesson pair for each week. Keeping the
+ * pair together all week prevents an unrelated rotating verse from being
+ * attached to the lesson. Home and general guidance still rotate by date.
  */
 export function verseForJourney(input: VerseJourney, isoDate: string): DailyVerse {
+  if (input.babyAgeDays == null && input.pregnancyWeek != null) {
+    const week = Math.min(42, Math.max(4, Math.trunc(input.pregnancyWeek)));
+    const pairing = PREGNANCY_VERSE_LESSONS[week];
+    const verse = VERSE_BY_REFERENCE.get(pairing?.reference);
+    if (verse && pairing) return { ...verse, action: pairing.action };
+  }
+
   const stage = selectVerseStage(input);
   const journeyOffset = stage === "home"
     ? Math.floor(Math.max(0, input.babyAgeDays ?? 0) / 7)
-    : stage === "general" ? 0 : input.pregnancyWeek ?? 0;
-  const verse = verseForDay(stage, isoDate, journeyOffset);
-  if (stage === "first" || stage === "second" || stage === "third" || stage === "labor") {
-    const weeklyLesson = weeklyContent(input.pregnancyWeek)?.help;
-    if (weeklyLesson) return { ...verse, action: weeklyLesson };
-  }
-  return verse;
+    : 0;
+  return verseForDay(stage, isoDate, journeyOffset);
 }

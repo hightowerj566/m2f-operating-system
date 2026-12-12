@@ -41,18 +41,22 @@ describe("verseForJourney", () => {
     expect(week20.action).not.toBe(week21.action);
   });
 
-  it("uses the existing week-specific pregnancy lesson", () => {
-    expect(verseForJourney({ pregnancyWeek: 33, babyAgeDays: null }, "2026-12-12").action)
-      .toBe("Pack the hospital bag together. Print the go-list. Fill up the gas tank.");
-    expect(verseForJourney({ pregnancyWeek: 34, babyAgeDays: null }, "2026-12-12").action)
-      .toBe("Install the car seat this week. Get it inspected — most fire stations do it free.");
+  it("provides a complete, varied verse-and-lesson pair for every pregnancy week", () => {
+    const allReferences = new Set(Object.values(VERSES).flat().map((verse) => verse.reference));
+    const weeklyReferences = new Set<string>();
+    for (let week = 4; week <= 42; week += 1) {
+      const result = verseForJourney({ pregnancyWeek: week, babyAgeDays: null }, "2026-12-12");
+      expect(allReferences.has(result.reference)).toBe(true);
+      expect(result.action.length).toBeGreaterThan(0);
+      weeklyReferences.add(result.reference);
+    }
+    expect(weeklyReferences.size).toBe(39);
   });
 
-  it("keeps the week's lesson stable while the verse rotates daily", () => {
+  it("keeps each verse connected to the same lesson throughout its week", () => {
     const today = verseForJourney({ pregnancyWeek: 24, babyAgeDays: null }, "2026-12-12");
     const tomorrow = verseForJourney({ pregnancyWeek: 24, babyAgeDays: null }, "2026-12-13");
-    expect(today.reference).not.toBe(tomorrow.reference);
-    expect(today.action).toBe(tomorrow.action);
+    expect(tomorrow).toEqual(today);
   });
 });
 
