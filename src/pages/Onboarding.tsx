@@ -16,6 +16,7 @@ import { ChevronRight } from "lucide-react";
 import m2fLogo from "@/assets/m2f-logo.png.asset.json";
 import { CATEGORIES, scoreAssessment, type AssessmentQuestion } from "@/lib/readiness";
 import { useAssessmentQuestions } from "@/hooks/useReadiness";
+import { setScriptureStandardEnabled } from "@/lib/faithPractice";
 
 const COMMUNITY_URL = "https://www.facebook.com/share/g/19MNgZXwkw/?mibextid=wwXIfr";
 
@@ -37,6 +38,7 @@ export default function Onboarding() {
   const [step, setStep] = useState<"profile" | "community" | "ready">("profile");
   const [hydrated, setHydrated] = useState(false);
   const [dueLocked, setDueLocked] = useState(false); // true if funnel already gave us one
+  const [faithPracticing, setFaithPracticing] = useState<boolean | null>(null);
 
   // Hydrate from an existing lead (funnel completion) or existing profile
   useEffect(() => {
@@ -44,13 +46,14 @@ export default function Onboarding() {
     (async () => {
       const { data: profile } = await db
         .from("profiles")
-        .select("display_name, partner_name, due_date, baby_name")
+        .select("display_name, partner_name, due_date, baby_name, faith_practicing")
         .eq("user_id", user.id)
         .maybeSingle();
       if (profile?.display_name && !/@/.test(profile.display_name)) setFirstName(profile.display_name);
       if (profile?.partner_name) setPartnerName(profile.partner_name);
       if (profile?.due_date) { setDueDate(profile.due_date); setDueLocked(true); }
       if (profile?.baby_name) setBabyName(profile.baby_name);
+      if (typeof profile?.faith_practicing === "boolean") setFaithPracticing(profile.faith_practicing);
 
       // Look for a matching funnel lead (email match) and hydrate what's missing
       if (!profile?.due_date && user.email) {
@@ -80,7 +83,7 @@ export default function Onboarding() {
   if (!user) return <Navigate to="/auth" replace />;
 
   const currentStep = previewCommunity && step === "profile" ? "community" : step;
-  const canSubmit = firstName.trim() && dueDate;
+  const canSubmit = Boolean(firstName.trim() && dueDate && faithPracticing !== null);
 
   /** If a funnel lead exists for this email, materialize it into assessments/scores so Home
    *  reflects the readiness score without ever asking again. */
@@ -130,7 +133,7 @@ export default function Onboarding() {
   };
 
   const handleSubmit = async () => {
-    if (!canSubmit) return;
+    if (!canSubmit || faithPracticing == null) return;
     setSaving(true);
     try {
       const { error } = await db
@@ -140,9 +143,11 @@ export default function Onboarding() {
           partner_name: partnerName.trim() || null,
           due_date: dueDate,
           baby_name: babyName.trim() || null,
+          faith_practicing: faithPracticing,
         })
         .eq("user_id", user.id);
       if (error) throw error;
+      await setScriptureStandardEnabled(user.id, faithPracticing);
 
       await importLeadAssessment();
       setStep("community");
@@ -225,7 +230,7 @@ export default function Onboarding() {
             The clock is running.
           </h1>
           <p className="text-sm text-muted-foreground text-center mt-2">
-            Four quick things and you're in.
+            A few quick things and you're in.
           </p>
         </div>
 
@@ -276,6 +281,26 @@ export default function Onboarding() {
               placeholder="If you've picked one"
               className="mt-1 bg-card border-border text-foreground"
             />
+          </div>
+
+          <div>
+            <Label className="text-foreground">Is faith part of your daily life?</Label>
+            <div className="grid grid-cols-2 gap-2 mt-2">
+              <button
+                type="button"
+                onClick={() => setFaithPracticing(true)}
+                className={`p-3 rounded-xl border text-sm font-semibold ${faithPracticing === true ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-foreground"}`}
+              >
+                Yes
+              </button>
+              <button
+                type="button"
+                onClick={() => setFaithPracticing(false)}
+                className={`p-3 rounded-xl border text-sm font-semibold ${faithPracticing === false ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-foreground"}`}
+              >
+                No / not right now
+              </button>
+            </div>
           </div>
         </div>
 

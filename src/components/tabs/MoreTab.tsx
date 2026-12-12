@@ -34,6 +34,8 @@ import { DemoModeCard } from "@/components/settings/DemoModeCard";
 import { DUE_DATE_PASS } from "@/lib/subscriptionTiers";
 import { useDueDatePass, recordArrival, clearArrival, joinYearOneWaitlist, useOnWaitlist } from "@/hooks/useM2fOs";
 import { generateKeepsake } from "@/lib/keepsake";
+import { FaithSettingCard } from "@/components/settings/FaithSettingCard";
+import { syncFaithPractice } from "@/lib/faithPractice";
 
 interface MoreTabProps {
   tier?: SubscriptionTier;
@@ -135,6 +137,39 @@ export function MoreTab({ tier, subscriptionEnd: subEnd, cancelAtPeriodEnd, onRe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [arrivalProfile]);
   const hasArrival = !!arrivalProfile?.baby_arrived_at;
+  const { data: faithOn = false, isLoading: faithLoading } = useQuery({
+    queryKey: ["faith-practicing", user?.id],
+    enabled: !!user?.id,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("faith_practicing")
+        .eq("user_id", user!.id)
+        .maybeSingle();
+      if (error) throw error;
+      return data?.faith_practicing === true;
+    },
+  });
+  const [faithPending, setFaithPending] = useState(false);
+  const saveFaith = async (next: boolean) => {
+    if (!user || faithPending) return;
+    setFaithPending(true);
+    try {
+      await syncFaithPractice(user.id, next);
+      queryClientArrival.setQueryData(["faith-practicing", user.id], next);
+      queryClientArrival.invalidateQueries({ queryKey: ["home-profile", user.id] });
+      toast({
+        title: next ? "Faith is on." : "Faith is off.",
+        description: next
+          ? "Today's Verse is on Home, and Read / Pray is part of your standards."
+          : "Today's Verse is hidden, and Read / Pray will not count against your streak.",
+      });
+    } catch (err) {
+      toast({ title: "Couldn't update that setting", description: (err as Error)?.message, variant: "destructive" });
+    } finally {
+      setFaithPending(false);
+    }
+  };
   const [gradSaving, setGradSaving] = useState(false);
   const [gradSaved, setGradSaved] = useState(false);
   const [buyingPass, setBuyingPass] = useState(false);
@@ -872,6 +907,14 @@ export function MoreTab({ tier, subscriptionEnd: subEnd, cancelAtPeriodEnd, onRe
   return (
     <div className="px-4 pt-4 pb-nav space-y-2">
       <p className="text-xs font-bold tracking-widest text-muted-foreground uppercase mb-3 px-1">Settings</p>
+
+      {user && faithLoading !== true && (
+        <FaithSettingCard
+          enabled={faithOn === true}
+          pending={faithPending}
+          onChange={(next) => { void saveFaith(next); }}
+        />
+      )}
 
       {user && <SponsorshipCard onChanged={onRefreshSub} onOpenMembership={onOpenMembership} />}
       {user && <DemoModeCard userId={user.id} email={user.email} />}

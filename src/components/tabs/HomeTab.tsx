@@ -24,6 +24,11 @@ import { currentWeekStart, previousWeekStart } from "@/lib/coaching/weekLogic";
 import { missionsForPhase, MISSION_CATEGORY_LABELS, type MissionCategory } from "@/content/postBirthMissions";
 import { programForSlug } from "@/content/postBirthTraining";
 import { weeklyContent } from "@/content/weeklyPregnancy";
+import { selectVerseStage, verseForDay } from "@/content/dailyVerses";
+import { TodaysVerseCard } from "@/components/home/TodaysVerseCard";
+import { calendarDateString } from "@/lib/standards";
+import { markScriptureReadToday } from "@/lib/faithPractice";
+import { toast } from "@/hooks/use-toast";
 import {
   ArrowRight, Check, ChevronRight, Dumbbell, Flame, MessageSquare,
   Home as HomeIcon, Sparkles, BookOpen, Baby, User, Utensils, Heart, Calculator,
@@ -93,9 +98,9 @@ export function HomeTab({ onOpenToday, onOpenMore, onOpenMacros }: HomeTabProps)
     queryFn: async () => {
       const { data: p } = await db
         .from("profiles")
-        .select("display_name, partner_name")
+        .select("display_name, partner_name, faith_practicing")
         .eq("user_id", user!.id).maybeSingle();
-      return p as { display_name?: string; partner_name?: string } | null;
+      return p as { display_name?: string; partner_name?: string; faith_practicing?: boolean | null } | null;
     },
   });
   const queryClient = useQueryClient();
@@ -104,6 +109,16 @@ export function HomeTab({ onOpenToday, onOpenMore, onOpenMacros }: HomeTabProps)
   const hasRealName = !!rawName && !looksLikeEmail;
   const firstName = hasRealName ? rawName.split(" ")[0] : "Dad";
   const partnerName = profile?.partner_name ?? null;
+  const faithOn = profile?.faith_practicing === true;
+  const verseToday = calendarDateString(new Date());
+  const todaysVerse = useMemo(() => {
+    if (!faithOn) return null;
+    const stage = selectVerseStage({
+      pregnancyWeek: week,
+      babyAgeDays: arrived ? (ageDays ?? 0) : null,
+    });
+    return verseForDay(stage, verseToday);
+  }, [faithOn, week, arrived, ageDays, verseToday]);
 
   const promptForName = async () => {
     if (!user?.id) return;
@@ -336,6 +351,30 @@ export function HomeTab({ onOpenToday, onOpenMore, onOpenMacros }: HomeTabProps)
     },
   });
 
+  const { data: scriptureRead = false } = useQuery({
+    queryKey: ["scripture-read", user?.id, verseToday],
+    enabled: !!user?.id && faithOn,
+    queryFn: async () => {
+      const { data: row } = await db
+        .from("daily_standards")
+        .select("scripture_read, completions")
+        .eq("user_id", user!.id)
+        .eq("standard_date", verseToday)
+        .maybeSingle();
+      const completions = (row?.completions ?? {}) as Record<string, boolean>;
+      return row?.scripture_read === true || completions.scripture_read === true;
+    },
+  });
+  const [markingRead, setMarkingRead] = useState(false);
+  const markVerseRead = async () => {
+    if (!user?.id || scriptureRead || markingRead) return;
+    setMarkingRead(true);
+    const ok = await markScriptureReadToday(user.id);
+    setMarkingRead(false);
+    if (ok) queryClient.setQueryData(["scripture-read", user.id, verseToday], true);
+    else toast({ title: "Couldn't mark Read / Pray", variant: "destructive" });
+  };
+
   const { data: totalMissionsCompleted = 0 } = useQuery({
     queryKey: ["home-total-missions", user?.id],
     enabled: !!user?.id,
@@ -552,6 +591,19 @@ export function HomeTab({ onOpenToday, onOpenMore, onOpenMacros }: HomeTabProps)
           </button>
         </section>
       </div>
+
+      {faithOn && todaysVerse && (
+        <div className="px-5 pt-4">
+          <TodaysVerseCard
+            reference={todaysVerse.reference}
+            text={todaysVerse.text}
+            action={todaysVerse.action}
+            read={scriptureRead}
+            pending={markingRead}
+            onRead={() => { void markVerseRead(); }}
+          />
+        </div>
+      )}
 
       {/* ── 3.5 · Compact weekly progress strip ── */}
       {!arrived && coachingActive && (

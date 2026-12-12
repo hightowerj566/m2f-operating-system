@@ -4,6 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { toast } from "@/hooks/use-toast";
 import { Flame, Trophy, CheckCircle2, Circle, TrendingUp, Plus, Trash2, Settings, X } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
+import { calcStandardsStreak } from "@/lib/standards";
 
 interface StandardDef {
   id: string;
@@ -213,25 +214,10 @@ export function DailyStandardsTab() {
 
   const todayPct = activeStandards.length > 0 ? Math.round((todayScore / activeStandards.length) * 100) : 0;
 
-  const streak = useMemo(() => {
-    if (history.length === 0 || activeStandards.length === 0) return 0;
-    let count = 0;
-    const now = new Date();
-    now.setHours(0, 0, 0, 0);
-    const threshold = Math.max(1, Math.floor(activeStandards.length * 0.75));
-
-    for (let i = 0; i < history.length; i++) {
-      const expected = new Date(now);
-      expected.setDate(expected.getDate() - i);
-      const expStr = expected.toISOString().split("T")[0];
-      const entry = history.find((h) => h.standard_date === expStr);
-      if (!entry) break;
-      const dayScore = activeStandards.filter((s) => entry.completions[s.key]).length;
-      if (dayScore >= threshold) count++;
-      else break;
-    }
-    return count;
-  }, [history, activeStandards]);
+  const streak = useMemo(
+    () => calcStandardsStreak(history, activeStandards.map((standard) => standard.key)),
+    [history, activeStandards],
+  );
 
   const weeklyScore = useMemo(() => {
     const now = new Date();

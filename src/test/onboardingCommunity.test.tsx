@@ -21,13 +21,28 @@ vi.mock("@/hooks/use-toast", () => ({ toast: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     from: (table: string) => ({
-      select: () => ({
-        eq: () => ({ maybeSingle: async () => ({ data: table === "profiles" ? { display_name: "Dad", due_date: "2026-11-01" } : null }) }),
-      }),
+      select: () => {
+        const result = {
+          eq: () => result,
+          limit: () => result,
+          order: () => result,
+          maybeSingle: async () => ({
+            data: table === "profiles" ? { display_name: "Dad", due_date: "2026-11-01", faith_practicing: null } : null,
+            error: null,
+          }),
+          then: (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) =>
+            Promise.resolve({
+              data: table === "standard_definitions" ? [{ id: "scripture-def" }] : null,
+              error: null,
+            }).then(resolve, reject),
+        };
+        return result;
+      },
       update: (values: Record<string, unknown>) => {
         update(table, values);
         return { eq: async () => ({ error: null }) };
       },
+      upsert: async () => ({ error: null }),
     }),
   },
 }));
@@ -45,8 +60,13 @@ afterEach(() => vi.unstubAllGlobals());
 
 async function reachCommunity() {
   render(<Onboarding />);
-  fireEvent.click(await screen.findByRole("button", { name: /continue/i }));
+  expect(await screen.findByText(/is faith part of your daily life/i)).toBeInTheDocument();
+  const cont = await screen.findByRole("button", { name: /continue/i });
+  expect(cont).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: /^yes$/i }));
+  fireEvent.click(cont);
   expect(await screen.findByText("Don’t Do Fatherhood Alone.")).toBeInTheDocument();
+  expect(update).toHaveBeenCalledWith("profiles", expect.objectContaining({ faith_practicing: true }));
   expect(update).toHaveBeenCalledWith("profiles", expect.not.objectContaining({ onboarding_complete: true }));
 }
 

@@ -5,6 +5,9 @@
 import { supabase } from "@/integrations/supabase/client";
 import { weekRange, previousWeekStart, parseISODateLocal } from "./weekLogic";
 import type { WeeklySnapshotInput } from "./coachingTypes";
+import { calcStandardsCompletion, disabledStandardKeys } from "@/lib/standards";
+
+export { calcStandardsCompletion } from "@/lib/standards";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any;
@@ -38,13 +41,6 @@ export function calcReadinessDelta(current: number | null, previous: number | nu
   return round1(current - previous);
 }
 
-export function calcStandardsCompletion(rows: Record<string, boolean>[]): number | null {
-  if (!rows.length) return null;
-  const keys = ["wake_on_time","workout_completed","protein_hit","steps_hit","scripture_read","family_time","no_phone_at_dinner","hydration_hit"];
-  let done = 0, total = 0;
-  for (const r of rows) for (const k of keys) { total++; if (r[k]) done++; }
-  return pct(done, total);
-}
 
 // Snapshot builder ------------------------------------------------------------
 
@@ -56,6 +52,7 @@ export async function buildWeeklySnapshot(userId: string, checkInId: string, wee
   const [
     profileRes, weightsRes, prevWeightsRes, workoutsRes, nutritionRes,
     assessmentsRes, standardsRes, milestonesRes, lessonsRes, missionRes, programRes, macrosRes,
+    defsRes, prefsRes,
   ] = await Promise.all([
     db.from("profiles").select("due_date, goal").eq("user_id", userId).maybeSingle(),
     db.from("daily_weights").select("weight_lbs").eq("user_id", userId).gte("weigh_date", start).lte("weigh_date", end),
@@ -69,7 +66,10 @@ export async function buildWeeklySnapshot(userId: string, checkInId: string, wee
     db.from("user_missions").select("status").eq("user_id", userId).eq("week_start", weekStart).maybeSingle(),
     db.from("program_assignments").select("program_id, current_day").eq("user_id", userId).order("assigned_at", { ascending: false }).limit(1).maybeSingle(),
     db.from("macro_targets").select("calories, protein_g, carbs_g, fat_g").eq("user_id", userId).maybeSingle(),
+    db.from("standard_definitions").select("id, key").eq("is_active", true),
+    db.from("user_standard_prefs").select("standard_definition_id, enabled").eq("user_id", userId),
   ]);
+  const disabledKeys = disabledStandardKeys(defsRes.data ?? [], prefsRes.data ?? []);
 
   // Weight
   const weights: number[] = (weightsRes.data ?? []).map((w: { weight_lbs: number }) => Number(w.weight_lbs));
@@ -121,7 +121,7 @@ export async function buildWeeklySnapshot(userId: string, checkInId: string, wee
     readiness_score: readiness,
     previous_readiness_score: prevReadiness,
     readiness_delta: calcReadinessDelta(readiness, prevReadiness),
-    standards_completion_pct: calcStandardsCompletion(standardsRes.data ?? []),
+    standards_completion_pct: calcStandardsCompletion(standardsRes.data ?? [], disabledKeys),
     build_tasks_completed: (milestonesRes.data ?? []).length,
     lessons_completed: (lessonsRes.data ?? []).length,
     mission_completed: missionRes.data ? missionRes.data.status === "completed" : null,
