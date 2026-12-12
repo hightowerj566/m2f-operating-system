@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import { TrendingUp, TrendingDown, Flame, Target, Trophy, Calendar, Dumbbell, CheckCircle2, Award } from "lucide-react";
+import { calcStandardsStreak, calcStandardsWeekPct, enabledStandardKeys } from "@/lib/standards";
 
 type TimeRange = "week" | "month" | "all";
 
@@ -34,6 +35,7 @@ interface DailyEntry {
 }
 
 interface StandardDef {
+  id: string;
   key: string;
   label: string;
   emoji: string;
@@ -59,15 +61,23 @@ export function ProgressTab() {
       supabase.from("workout_logs").select("workout_date, exercise_name").eq("user_id", user.id).order("workout_date", { ascending: false }).limit(200),
       supabase.from("macro_targets").select("protein_g").eq("user_id", user.id).single(),
       supabase.from("daily_standards").select("standard_date, completions").eq("user_id", user.id).order("standard_date", { ascending: false }).limit(90),
-      supabase.from("standard_definitions").select("key, label, emoji").or(`and(is_global.eq.true,target_user_id.is.null),target_user_id.eq.${user.id},created_by.eq.${user.id}`).eq("is_active", true).order("sort_order"),
-    ]).then(([wRes, mRes, cRes, lRes, tRes, sRes, sdRes]) => {
+      supabase.from("standard_definitions").select("id, key, label, emoji").or(`and(is_global.eq.true,target_user_id.is.null),target_user_id.eq.${user.id},created_by.eq.${user.id}`).eq("is_active", true).order("sort_order"),
+      supabase.from("user_standard_prefs").select("standard_definition_id, enabled").eq("user_id", user.id),
+    ]).then(([wRes, mRes, cRes, lRes, tRes, sRes, sdRes, prefRes]) => {
       if (wRes.data) setWeights(wRes.data as WeightEntry[]);
       if (mRes.data) setMaxes(mRes.data as MaxEntry[]);
       if (cRes.data) setCheckIns(cRes.data as CheckIn[]);
       if (lRes.data) setWorkoutLogs(lRes.data as WorkoutLog[]);
       if (tRes.data) setTargets(tRes.data as any);
       if (sRes.data) setStandardsHistory((sRes.data as any[]).map(h => ({ standard_date: h.standard_date, completions: h.completions || {} })));
-      if (sdRes.data) setStandards(sdRes.data as any[]);
+      if (sdRes.data) {
+        const disabledIds = ((prefRes.data as { standard_definition_id: string; enabled: boolean }[]) || [])
+          .filter((row) => row.enabled === false)
+          .map((row) => row.standard_definition_id);
+        const defs = sdRes.data as StandardDef[];
+        const enabled = new Set(enabledStandardKeys(defs, disabledIds));
+        setStandards(defs.filter((standard) => enabled.has(standard.key)));
+      }
     });
   }, [user]);
 
@@ -142,31 +152,17 @@ export function ProgressTab() {
   }, [checkIns]);
 
   // Standards streak & weekly score
-  const standardsStreak = useMemo(() => {
-    if (standardsHistory.length === 0 || standards.length === 0) return 0;
-    let count = 0;
-    const now = new Date(); now.setHours(0, 0, 0, 0);
-    const threshold = Math.max(1, Math.floor(standards.length * 0.75));
-    for (let i = 0; i < standardsHistory.length; i++) {
-      const expected = new Date(now); expected.setDate(expected.getDate() - i);
-      const expStr = expected.toISOString().split("T")[0];
-      const entry = standardsHistory.find((h) => h.standard_date === expStr);
-      if (!entry) break;
-      const dayScore = standards.filter((s) => entry.completions[s.key]).length;
-      if (dayScore >= threshold) count++;
-      else break;
-    }
-    return count;
-  }, [standardsHistory, standards]);
+  const enabledKeys = useMemo(() => standards.map((standard) => standard.key), [standards]);
 
-  const weeklyStandardsScore = useMemo(() => {
-    const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 7);
-    const cutoffStr = cutoff.toISOString().split("T")[0];
-    const weekEntries = standardsHistory.filter((h) => h.standard_date >= cutoffStr);
-    if (weekEntries.length === 0 || standards.length === 0) return 0;
-    const totalHit = weekEntries.reduce((sum, entry) => sum + standards.filter((s) => entry.completions[s.key]).length, 0);
-    return Math.round((totalHit / (weekEntries.length * standards.length)) * 100);
-  }, [standardsHistory, standards]);
+  const standardsStreak = useMemo(
+    () => calcStandardsStreak(standardsHistory, enabledKeys),
+    [standardsHistory, enabledKeys],
+  );
+
+  const weeklyStandardsScore = useMemo(
+    () => calcStandardsWeekPct(standardsHistory, enabledKeys),
+    [standardsHistory, enabledKeys],
+  );
 
   // Strength PRs
   const keyLifts = ["Bench Press", "Squat", "Deadlift"];

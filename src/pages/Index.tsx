@@ -24,6 +24,7 @@ import { FitnessToolsTab } from "@/components/tools/FitnessToolsTab";
 import { HomeTab } from "@/components/tabs/HomeTab";
 import { useDueDatePass } from "@/hooks/useM2fOs";
 import { StreakMilestonePopup } from "@/components/streak/StreakMilestonePopup";
+import { calcStandardsStreak, enabledStandardKeys, onStandardsPrefsChanged } from "@/lib/standards";
 import { DayPickerModal } from "@/components/workout/DayPickerModal";
 import { ProgramPickerModal } from "@/components/workout/ProgramPickerModal";
 import { PERFORMANCE_ONLY_TABS, getCheckoutRequestBody } from "@/lib/subscriptionTiers";
@@ -680,32 +681,24 @@ export default function Index() {
     });
   }, [user]);
 
-  // Load standards streak for milestone popup
+  // Load standards streak for milestone popup. Disabled standards are left out.
+  const [standardsPrefsVersion, setStandardsPrefsVersion] = useState(0);
+  useEffect(() => onStandardsPrefsChanged(() => setStandardsPrefsVersion((n) => n + 1)), []);
   useEffect(() => {
     if (!user) return;
     Promise.all([
       supabase.from("daily_standards").select("standard_date, completions").eq("user_id", user.id).order("standard_date", { ascending: false }).limit(90),
-      supabase.from("standard_definitions").select("key").or(`and(is_global.eq.true,target_user_id.is.null),target_user_id.eq.${user.id},created_by.eq.${user.id}`).eq("is_active", true),
-    ]).then(([hRes, sRes]) => {
-      const hist = (hRes.data as any[]) || [];
-      const stds = (sRes.data as any[]) || [];
-      if (hist.length === 0 || stds.length === 0) return;
-      const threshold = Math.max(1, Math.floor(stds.length * 0.75));
-      let count = 0;
-      const now = new Date(); now.setHours(0, 0, 0, 0);
-      for (let i = 0; i < hist.length; i++) {
-        const expected = new Date(now); expected.setDate(expected.getDate() - i);
-        const expStr = expected.toISOString().split("T")[0];
-        const entry = hist.find((h: any) => h.standard_date === expStr);
-        if (!entry) break;
-        const completions = entry.completions || {};
-        const dayScore = stds.filter((s: any) => completions[s.key]).length;
-        if (dayScore >= threshold) count++;
-        else break;
-      }
-      setStandardsStreak(count);
+      supabase.from("standard_definitions").select("id, key").or(`and(is_global.eq.true,target_user_id.is.null),target_user_id.eq.${user.id},created_by.eq.${user.id}`).eq("is_active", true),
+      supabase.from("user_standard_prefs").select("standard_definition_id, enabled").eq("user_id", user.id),
+    ]).then(([hRes, sRes, pRes]) => {
+      const hist = (hRes.data as { standard_date: string; completions: Record<string, boolean> | null }[]) || [];
+      const stds = (sRes.data as { id: string; key: string }[]) || [];
+      const disabledIds = ((pRes.data as { standard_definition_id: string; enabled: boolean }[]) || [])
+        .filter((row) => row.enabled === false)
+        .map((row) => row.standard_definition_id);
+      setStandardsStreak(calcStandardsStreak(hist, enabledStandardKeys(stds, disabledIds)));
     });
-  }, [user]);
+  }, [user, standardsPrefsVersion]);
 
   // Show program picker only for subscribers who have neither a coach-assigned
   // program nor a due date. Members with a due date are automatically on the

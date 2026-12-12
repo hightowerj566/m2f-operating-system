@@ -13,6 +13,7 @@ import { ChevronRight, ChevronLeft } from "lucide-react";
 import { getDueDateCountdown } from "@/lib/dueDateCountdown";
 import { routeTrack } from "@/lib/readiness";
 import { ensureTrackAssignment } from "@/hooks/useReadiness";
+import { setScriptureStandardEnabled } from "@/lib/faithPractice";
 
 type Step = "welcome" | "due" | "punch" | number | "saving"; // numbers = assessment questions
 
@@ -25,6 +26,7 @@ interface Q {
 }
 
 const BABY_KEYS = new Set(["first_child", "partner_name", "biggest_fear"]);
+const UPGRADING_KEYS = new Set(["first_child", "partner_name", "biggest_fear", "faith_practicing"]);
 
 const QUESTIONS: Q[] = [
   { key: "first_child", prompt: "Is this your first?", options: [
@@ -95,7 +97,7 @@ export default function Start() {
   const activeQuestions = trainingOnly
     ? QUESTIONS.filter((qq) => !BABY_KEYS.has(qq.key))
     : upgrading
-      ? QUESTIONS.filter((qq) => BABY_KEYS.has(qq.key))
+      ? QUESTIONS.filter((qq) => UPGRADING_KEYS.has(qq.key))
       : QUESTIONS;
 
   const begin = () => {
@@ -110,7 +112,6 @@ export default function Start() {
   const finish = async (final: Record<string, string | number | boolean>) => {
     if (!user) return;
     setStep("saving");
-    const scriptureOff = final.faith_practicing === false;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const db = supabase as any;
     const profileUpdate: Record<string, unknown> = {
@@ -129,19 +130,11 @@ export default function Start() {
       const track = routeTrack({ R1: String(final.training_experience ?? "under_1yr"), R2: r2, R3: r3 });
       await ensureTrackAssignment(user.id, track);
     }
-    if (scriptureOff) {
-      // Respect his answer: pre-toggle the scripture standard off (he can re-enable anytime)
-      const { data: def } = await db
-        .from("standard_definitions")
-        .select("id")
-        .eq("key", "scripture_read")
-        .eq("is_global", true)
-        .limit(1);
-      if (def?.[0]?.id) {
-        await db.from("user_standard_prefs").upsert(
-          { user_id: user.id, standard_definition_id: def[0].id, enabled: false },
-          { onConflict: "user_id,standard_definition_id" },
-        );
+    if (typeof final.faith_practicing === "boolean") {
+      try {
+        await setScriptureStandardEnabled(user.id, final.faith_practicing);
+      } catch {
+        // The answer is already on the profile. More can sync Read / Pray if this write fails.
       }
     }
     navigate(trainingOnly ? "/" : "/readiness/assessment");
