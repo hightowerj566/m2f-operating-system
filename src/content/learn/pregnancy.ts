@@ -130,7 +130,7 @@ export const pregnancyLessons: Lesson[] = [
       steps: [
         "T1 (wks 4–13): You're a shock absorber. Do more, ask less, protect sleep.",
         "T2 (wks 14–27): You're the builder. Nursery, money, education, registry, one real trip.",
-        "T3 (wks 28–40): You're the operator. Logistics done, calm dialed, phone charged.",
+        "T3 (wks 28–40): You're on logistics. Prep is done, stay calm, and keep your phone charged.",
       ],
       commonMistakes: [
         "Trying to 'finalize the plan' in T1 when she can barely stay awake.",

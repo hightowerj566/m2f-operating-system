@@ -215,7 +215,7 @@ export const partnerLessons: Lesson[] = [
         "Two weeks off work if at all possible. Real off, not laptop-on-couch.",
         "Own night duty at least every other night (bottle) or handle everything but the feed.",
         "Screen for PPD weekly with a real question, not 'you good?'",
-        "Guard sleep like an operator — every nap window matters.",
+        "Guard her sleep. Every nap window matters.",
         "Line up meals, cleaning help, or a postpartum doula if budget allows.",
       ],
       safetyTips: [
