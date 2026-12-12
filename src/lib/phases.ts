@@ -63,7 +63,7 @@ export const PHASES: Phase[] = [
     herState: "Late second into third trimester — back pain starts, sleep gets harder, and the reality of delivery is on her mind.",
     hisJob: "CPR done, pediatrician picked, car seat researched, birth plan discussed. You become the calmest person in every room.",
     briefing:
-      "Shift from chasing numbers to building a body and mind that hold up. The knowledge work peaks here — by the end of this phase you should be able to brief the delivery like an op order.",
+      "Shift from chasing numbers to building a body and mind that hold up. The knowledge work peaks here — by the end of this phase you should be able to walk her through the delivery plan.",
     trainingGuidance: "Durability over PRs — core, carries, conditioning, less fatigue.",
     priorityCategories: [3, 5, 1],
   },
